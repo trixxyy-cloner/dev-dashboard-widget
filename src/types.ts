@@ -62,3 +62,16 @@ export type Dashboard = {
 };
 
 export type Tone = "ok" | "busy" | "bad" | "idle";
+
+export type EventKind = "meeting" | "deadline";
+
+/** A meeting or deadline typed into the widget; date/time are local, as the inputs give them. */
+export type TimeEvent = {
+  id: string;
+  kind: EventKind;
+  title: string;
+  /** "YYYY-MM-DD" */
+  date: string;
+  /** "HH:MM", meetings only. */
+  time: string | null;
+};

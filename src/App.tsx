@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { DigitalOceanCard } from "./components/DigitalOceanCard";
 import { Header } from "./components/Header";
 import { ProjectCard } from "./components/ProjectCard";
+import { TimeCard } from "./components/TimeCard";
 import { useDashboard, useNow } from "./hooks/useDashboard";
 import { timeAgo } from "./lib/status";
 
@@ -26,6 +27,7 @@ export default function App() {
         {error && (
           <p className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-xs text-rose-300">{error}</p>
         )}
+        <TimeCard now={now} />
         {data?.projects.map((project) => <ProjectCard key={project.name} project={project} now={now} />)}
         {/* Hidden until a token is configured, so unused hosting doesn't clutter the widget. */}
         {data && data.digitalocean.state !== "off" && <DigitalOceanCard source={data.digitalocean} now={now} />}
