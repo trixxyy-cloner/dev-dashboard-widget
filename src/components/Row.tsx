@@ -42,3 +42,28 @@ export function Row({ label, url, children, aside }: RowProps) {
 export function ErrorText({ children }: { children: ReactNode }) {
   return <span className="truncate text-rose-400/90">{children}</span>;
 }
+
+/** Chevron in a card header that folds the card to just its header. */
+export function CollapseButton({ collapsed, onClick }: { collapsed: boolean; onClick: () => void }) {
+  const title = collapsed ? "Fäll ut" : "Fäll ihop";
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-label={title}
+      aria-expanded={!collapsed}
+      onClick={onClick}
+      className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-zinc-500 hover:bg-white/10 hover:text-zinc-100"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        className={`size-3.5 transition-transform ${collapsed ? "-rotate-90" : ""}`}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      >
+        <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
+  );
+}
