@@ -28,11 +28,21 @@ export type Deploy = {
   updatedAt: string;
 };
 
+export type PullRequest = {
+  number: number;
+  title: string;
+  url: string;
+  draft: boolean;
+  updatedAt: string;
+  checks: "success" | "pending" | "failure" | null;
+};
+
 export type GithubStatus = {
   url: string;
   lastCommit: Commit | null;
   openPrs: number;
   prsUrl: string;
+  pulls: PullRequest[];
   ci: CiRun | null;
   deploy: Deploy | null;
 };

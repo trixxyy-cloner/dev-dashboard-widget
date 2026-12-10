@@ -1,6 +1,6 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { ciLabel, ciTone, deployLabel, deployTone, timeAgo } from "../lib/status";
 import { useCollapsed } from "../hooks/useCollapsed";
+import { checksTone, ciLabel, ciTone, deployLabel, deployTone, timeAgo } from "../lib/status";
 import type { GithubStatus, LocalStatus, ProjectStatus, Source, Tone } from "../types";
 import { CollapseButton, Dot, ErrorText, Row } from "./Row";
 
@@ -109,7 +109,7 @@ function GithubRows({ source, now }: { source: Source<GithubStatus>; now: number
       </Row>
     );
   }
-  const { lastCommit, ci, openPrs, prsUrl, url, deploy } = source.data;
+  const { lastCommit, ci, pulls, prsUrl, url, deploy } = source.data;
   return (
     <>
       <Row label="commit" url={lastCommit?.url ?? url} aside={lastCommit && timeAgo(lastCommit.date, now)}>
@@ -129,11 +129,23 @@ function GithubRows({ source, now }: { source: Source<GithubStatus>; now: number
           <span className="text-zinc-500">{ciLabel(ci)}</span>
         </Row>
       )}
-      <Row label="pr" url={prsUrl}>
-        <span className={openPrs > 0 ? "text-sky-300" : "text-zinc-500"}>
-          {openPrs === 0 ? "inga öppna" : `${openPrs} öppen${openPrs > 1 ? "a" : ""}`}
-        </span>
-      </Row>
+      {pulls.length === 0 ? (
+        <Row label="pr" url={prsUrl}>
+          <span className="text-zinc-500">inga öppna</span>
+        </Row>
+      ) : (
+        pulls.map((pr, index) => (
+          // Label only on the first row so the PRs read as one group.
+          <Row key={pr.number} label={index === 0 ? "pr" : ""} url={pr.url} aside={timeAgo(pr.updatedAt, now)}>
+            {pr.checks && <Dot tone={checksTone(pr.checks)} />}
+            <span className="font-mono text-sky-300">#{pr.number}</span>
+            <span className={`truncate ${pr.draft ? "text-zinc-500" : ""}`}>
+              {pr.draft && "utkast: "}
+              {pr.title}
+            </span>
+          </Row>
+        ))
+      )}
       {deploy && (
         <Row label="deploy" url={deploy.url} aside={timeAgo(deploy.updatedAt, now)}>
           <Dot tone={deployTone(deploy.state)} />

@@ -1,4 +1,5 @@
 use crate::source::{check_status, command};
+use futures::future::join_all;
 use serde::{Deserialize, Serialize};
 
 const API: &str = "https://api.github.com";
@@ -10,8 +11,83 @@ pub struct GithubStatus {
     pub last_commit: Option<Commit>,
     pub open_prs: usize,
     pub prs_url: String,
+    pub pulls: Vec<PullRequest>,
     pub ci: Option<CiRun>,
     pub deploy: Option<Deploy>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PullRequest {
+    pub number: u64,
+    pub title: String,
+    pub url: String,
+    pub draft: bool,
+    pub updated_at: String,
+    /// success | pending | failure for the checks on the PR's latest commit; None without checks.
+    pub checks: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct ApiPull {
+    number: u64,
+    title: String,
+    html_url: String,
+    #[serde(default)]
+    draft: bool,
+    updated_at: String,
+    head: ApiHead,
+}
+
+#[derive(Deserialize)]
+struct ApiHead {
+    sha: String,
+}
+
+#[derive(Deserialize)]
+struct ApiCheckRuns {
+    check_runs: Vec<ApiCheckRun>,
+}
+
+#[derive(Deserialize)]
+struct ApiCheckRun {
+    status: String,
+    conclusion: Option<String>,
+}
+
+/// One verdict for a PR: any failed check fails it, then any unfinished one keeps it pending.
+fn summarize_checks(runs: &[ApiCheckRun]) -> Option<String> {
+    if runs.is_empty() {
+        return None;
+    }
+    let failed = runs.iter().any(|r| {
+        matches!(r.conclusion.as_deref(), Some("failure" | "timed_out" | "action_required" | "startup_failure"))
+    });
+    let verdict = if failed {
+        "failure"
+    } else if runs.iter().any(|r| r.status != "completed") {
+        "pending"
+    } else {
+        "success"
+    };
+    Some(verdict.to_string())
+}
+
+async fn pull_request(client: &reqwest::Client, token: &str, repo: &str, pull: ApiPull) -> PullRequest {
+    let checks_path = format!("/repos/{repo}/commits/{}/check-runs?per_page=50", pull.head.sha);
+    // Best effort: a PR without readable checks is still worth listing.
+    let checks = get::<ApiCheckRuns>(client, token, &checks_path)
+        .await
+        .ok()
+        .and_then(|c| summarize_checks(&c.check_runs));
+    PullRequest {
+        number: pull.number,
+        title: pull.title,
+        url: pull.html_url,
+        draft: pull.draft,
+        updated_at: pull.updated_at,
+        checks,
+    }
 }
 
 /// A hosting provider's status on the latest default-branch commit (e.g. Vercel).
@@ -131,7 +207,7 @@ pub async fn status(client: &reqwest::Client, token: &str, repo: &str) -> Result
     let status_path = format!("/repos/{repo}/commits/HEAD/status");
     let (commits, prs, runs, status) = tokio::join!(
         get::<Vec<ApiCommit>>(client, token, &commits_path),
-        get::<Vec<serde_json::Value>>(client, token, &prs_path),
+        get::<Vec<ApiPull>>(client, token, &prs_path),
         get::<ApiRuns>(client, token, &runs_path),
         get::<ApiCombinedStatus>(client, token, &status_path),
     );
@@ -150,11 +226,14 @@ pub async fn status(client: &reqwest::Client, token: &str, repo: &str) -> Result
         url: r.html_url,
     });
 
+    let pulls = join_all(prs.unwrap_or_default().into_iter().map(|p| pull_request(client, token, repo, p))).await;
+
     Ok(GithubStatus {
         url: format!("https://github.com/{repo}"),
         last_commit,
-        open_prs: prs.map(|p| p.len()).unwrap_or(0),
+        open_prs: pulls.len(),
         prs_url: format!("https://github.com/{repo}/pulls"),
+        pulls,
         ci,
         deploy: status.ok().and_then(|s| find_deploy(s.statuses)),
     })
@@ -172,6 +251,33 @@ mod tests {
     fn find_deploy_picks_vercel_status() {
         let deploy = find_deploy(vec![status("ci/lint"), status("Vercel")]).expect("deploy");
         assert_eq!(deploy.provider, "Vercel");
+    }
+
+    fn run(status: &str, conclusion: Option<&str>) -> ApiCheckRun {
+        ApiCheckRun { status: status.into(), conclusion: conclusion.map(Into::into) }
+    }
+
+    #[test]
+    fn summarize_checks_without_runs_is_none() {
+        assert_eq!(summarize_checks(&[]), None);
+    }
+
+    #[test]
+    fn summarize_checks_failure_wins_over_pending() {
+        let runs = [run("in_progress", None), run("completed", Some("failure"))];
+        assert_eq!(summarize_checks(&runs).as_deref(), Some("failure"));
+    }
+
+    #[test]
+    fn summarize_checks_unfinished_run_is_pending() {
+        let runs = [run("completed", Some("success")), run("queued", None)];
+        assert_eq!(summarize_checks(&runs).as_deref(), Some("pending"));
+    }
+
+    #[test]
+    fn summarize_checks_all_done_is_success() {
+        let runs = [run("completed", Some("success")), run("completed", Some("skipped"))];
+        assert_eq!(summarize_checks(&runs).as_deref(), Some("success"));
     }
 
     #[test]
