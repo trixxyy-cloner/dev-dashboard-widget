@@ -1,5 +1,6 @@
 mod config;
 mod digitalocean;
+mod events;
 mod git;
 mod github;
 mod snap;
@@ -103,6 +104,16 @@ fn open_config(app: AppHandle) -> Result<(), String> {
     config::load()?; // make sure the file exists before opening it
     let path = config::config_path();
     app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn get_events() -> Result<Vec<events::Event>, String> {
+    events::load()
+}
+
+#[tauri::command]
+fn save_events(events: Vec<events::Event>) -> Result<(), String> {
+    events::save(&events)
 }
 
 fn toggle_window(app: &AppHandle) {
@@ -223,7 +234,7 @@ pub fn run() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![get_dashboard, open_config, start_drag])
+        .invoke_handler(tauri::generate_handler![get_dashboard, open_config, start_drag, get_events, save_events])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
