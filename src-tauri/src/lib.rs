@@ -17,6 +17,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_opener::OpenerExt;
+use tauri_plugin_window_state::StateFlags;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -90,6 +91,11 @@ async fn get_dashboard(http: tauri::State<'_, Http>, snap: tauri::State<'_, Snap
         projects,
         digitalocean,
     })
+}
+
+#[tauri::command]
+fn start_drag(window: tauri::WebviewWindow) -> Result<(), String> {
+    snap::begin_user_drag(&window).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -193,7 +199,9 @@ pub fn run() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        // Empty flags: no automatic restore, tracking or save on exit, all of which would keep
+        // wherever Windows last moved the widget. snap.rs restores and saves after user drags.
+        .plugin(tauri_plugin_window_state::Builder::default().with_state_flags(StateFlags::empty()).build())
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
         .manage(Http(client))
         .manage(SnapState::default())
@@ -203,7 +211,7 @@ pub fn run() {
             build_tray(app)?;
             sync_autostart(app.handle());
             if let Some(window) = app.get_webview_window("main") {
-                snap::ensure_visible(&window);
+                snap::restore(&window);
                 let _ = window.show();
             }
             Ok(())
@@ -215,7 +223,7 @@ pub fn run() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![get_dashboard, open_config])
+        .invoke_handler(tauri::generate_handler![get_dashboard, open_config, start_drag])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

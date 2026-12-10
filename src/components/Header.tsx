@@ -1,5 +1,6 @@
+import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
 type Props = {
   loading: boolean;
@@ -10,12 +11,18 @@ type Props = {
 };
 
 export function Header({ loading, locked, updatedLabel, onRefresh, onOpenConfig }: Props) {
-  // Tauri only checks that the attribute exists, so leave it off entirely when locked.
-  const drag = locked ? undefined : true;
+  // Dragging goes through the backend so it can tell the user's moves from the ones Windows
+  // makes on its own (monitor sleep, shutdown) and only save the user's.
+  function startDrag(event: MouseEvent<HTMLElement>) {
+    const onButton = event.target instanceof Element && event.target.closest("button");
+    if (locked || event.button !== 0 || onButton) return;
+    invoke("start_drag").catch((e: unknown) => console.error(e));
+  }
+
   return (
     // The whole header is the drag handle since the window has no title bar.
-    <header data-tauri-drag-region={drag} className={`flex items-center gap-2 px-3 pt-3 pb-2 ${locked ? "" : "cursor-grab"}`}>
-      <span data-tauri-drag-region={drag} className="font-mono text-xs text-zinc-400">
+    <header onMouseDown={startDrag} className={`flex items-center gap-2 px-3 pt-3 pb-2 ${locked ? "" : "cursor-grab"}`}>
+      <span className="font-mono text-xs text-zinc-400">
         <span className="text-emerald-400">~/</span>dev-dashboard
       </span>
       {locked && (
@@ -26,7 +33,7 @@ export function Header({ loading, locked, updatedLabel, onRefresh, onOpenConfig 
           </svg>
         </span>
       )}
-      <span data-tauri-drag-region={drag} className="flex-1 truncate text-right text-[10px] text-zinc-500">
+      <span className="flex-1 truncate text-right text-[10px] text-zinc-500">
         {loading ? "hämtar…" : updatedLabel}
       </span>
       <IconButton title="Uppdatera" onClick={onRefresh}>
