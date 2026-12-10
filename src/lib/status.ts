@@ -1,4 +1,10 @@
-import type { CiRun, Tone } from "../types";
+import type { CiRun, PullRequest, Tone } from "../types";
+
+export function checksTone(checks: NonNullable<PullRequest["checks"]>): Tone {
+  if (checks === "success") return "ok";
+  if (checks === "pending") return "busy";
+  return "bad";
+}
 
 export function ciTone(ci: CiRun): Tone {
   if (ci.status !== "completed") return "busy";
