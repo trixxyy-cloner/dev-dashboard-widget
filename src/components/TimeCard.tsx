@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
+import { useCollapsed } from "../hooks/useCollapsed";
 import { useEvents } from "../hooks/useEvents";
 import {
   countdown,
@@ -13,7 +14,7 @@ import {
   todaysMeetings,
 } from "../lib/time";
 import type { EventKind, TimeEvent, Tone } from "../types";
-import { Dot, ErrorText, Row } from "./Row";
+import { CollapseButton, Dot, ErrorText, Row } from "./Row";
 
 const toneText: Record<Tone, string> = {
   ok: "text-emerald-300",
@@ -28,17 +29,35 @@ export function TimeCard({ now }: { now: number }) {
   const { events, error, add, remove } = useEvents();
   const [adding, setAdding] = useState(false);
 
+  const { collapsed, toggle } = useCollapsed("tider");
+
   const next = nextMeeting(events, now);
   const today = todaysMeetings(events, now);
   const due = deadlines(events);
 
+  if (collapsed) {
+    return (
+      <section className="rounded-xl border border-white/5 bg-white/[0.03] p-2">
+        <header className="flex items-center gap-2 pl-2">
+          <h2 className="text-sm font-semibold text-zinc-100">Tider</h2>
+          {/* The countdown is the one thing worth keeping visible when folded. */}
+          <span className="min-w-0 flex-1 truncate text-right text-[11px] text-zinc-400">
+            {next && `${next.title} ${countdown(next, now)}`}
+          </span>
+          <CollapseButton collapsed onClick={toggle} />
+        </header>
+      </section>
+    );
+  }
+
   return (
     <section className="rounded-xl border border-white/5 bg-white/[0.03] p-2">
-      <header className="flex items-center justify-between gap-2 px-2 pb-1">
-        <h2 className="text-sm font-semibold text-zinc-100">Tider</h2>
+      <header className="flex items-center gap-2 pb-1 pl-2">
+        <h2 className="flex-1 text-sm font-semibold text-zinc-100">Tider</h2>
         <SmallButton title={adding ? "Avbryt" : "Lägg till möte eller deadline"} onClick={() => setAdding(!adding)}>
           {adding ? "×" : "+"}
         </SmallButton>
+        <CollapseButton collapsed={false} onClick={toggle} />
       </header>
 
       {error && (
