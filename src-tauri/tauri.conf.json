@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Dev Dashboard",
+  "productName": "Kontrolltornet",
   "version": "0.1.0",
   "identifier": "com.sonny.devdashboard",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Dev Dashboard",
+        "title": "Kontrolltornet",
         "width": 380,
         "height": 640,
         "minWidth": 320,

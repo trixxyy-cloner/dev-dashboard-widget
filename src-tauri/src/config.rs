@@ -46,7 +46,7 @@ impl Default for Config {
             projects: vec![
                 project("Krogkollen", "trixxyy-cloner/krogkollen", "krogkollen"),
                 portfolio,
-                project("Dev Dashboard", "trixxyy-cloner/dev-dashboard-widget", "dev-dashboard-widget"),
+                project("Kontrolltornet", "trixxyy-cloner/kontrolltornet", "dev-dashboard-widget"),
             ],
         }
     }

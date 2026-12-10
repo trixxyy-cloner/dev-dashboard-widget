@@ -23,7 +23,7 @@ export function Header({ loading, locked, updatedLabel, onRefresh, onOpenConfig 
     // The whole header is the drag handle since the window has no title bar.
     <header onMouseDown={startDrag} className={`flex items-center gap-2 px-3 pt-3 pb-2 ${locked ? "" : "cursor-grab"}`}>
       <span className="font-mono text-xs text-zinc-400">
-        <span className="text-emerald-400">~/</span>dev-dashboard
+        <span className="text-emerald-400">~/</span>kontrolltornet
       </span>
       {locked && (
         <span title="Positionen är låst (ändra i systemfältet)" className="text-zinc-500">

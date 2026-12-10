@@ -170,7 +170,7 @@ fn build_tray(app: &tauri::App) -> tauri::Result<()> {
     let lock_item = lock.clone();
 
     let mut tray = TrayIconBuilder::with_id("main")
-        .tooltip("Dev Dashboard")
+        .tooltip("Kontrolltornet")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(move |app, event| match event.id().as_ref() {

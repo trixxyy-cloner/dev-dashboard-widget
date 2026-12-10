@@ -1,7 +1,8 @@
-# Dev Dashboard Widget
+# Kontrolltornet
 
-A small always-on-desktop widget for Windows that shows the status of my projects at a glance:
+A small always-on-desktop widget for Windows that keeps track of my day and my projects at a glance:
 
+- **Tider** – meetings and deadlines typed into the widget: countdown to the next meeting, today's meetings, days left to each deadline
 - **Local git** – current branch, uncommitted files, commits ahead/behind
 - **GitHub** – latest commit, open pull requests, latest Actions run
 - **Deploy** – production deploy status that Vercel reports back to GitHub as a commit status (no Vercel token needed)
@@ -15,7 +16,7 @@ Built with **Tauri v2** (Rust) + **React** + **TypeScript** + **Tailwind CSS v4*
 
 ## Configuration
 
-On first start the app writes `%APPDATA%\dev-dashboard-widget\config.json`. Open it with the ☰ button in the widget.
+On first start the app writes `%APPDATA%\dev-dashboard-widget\config.json`. Open it with the ☰ button in the widget. Meetings and deadlines are kept next to it in `events.json`. (The folder keeps the project's old name, Dev Dashboard, so existing settings carry over.)
 
 ```json
 {
